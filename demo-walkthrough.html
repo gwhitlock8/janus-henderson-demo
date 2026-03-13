@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo Walkthrough — Janus Henderson · Now Assist for ITSM</title>
+  <style>
+    /* ── Reset & Base ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:          #0b1120;
+      --bg-card:     #111827;
+      --bg-card-alt: #161f30;
+      --sidebar-bg:  #0d1526;
+      --border:      #1e2d45;
+      --text:        #e2e8f0;
+      --muted:       #7a8fa6;
+      --green:       #4ade80;
+      --blue:        #60a5fa;
+      --purple:      #a78bfa;
+      --orange:      #fb923c;
+      --red:         #f87171;
+      --teal:        #2dd4bf;
+      --yellow:      #facc15;
+      --sn-green:    #62d84e;
+      --radius:      10px;
+    }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* ── Top Bar ────────────────────────────────────────────────── */
+    .topbar {
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .topbar-back {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+    .topbar-back:hover { color: var(--blue); border-color: var(--blue); }
+    .topbar-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .topbar-subtitle { font-size: 12px; color: var(--muted); }
+    .progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      width: 200px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--sn-green), var(--blue));
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+    .progress-label { font-size: 12px; color: var(--muted); margin-left: 8px; }
+
+    /* ── Main Layout ────────────────────────────────────────────── */
+    .layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ────────────────────────────────────────────────── */
+    .sidebar {
+      width: 260px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 20px 0;
+    }
+    .sidebar-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 16px;
+      margin: 16px 0 8px;
+    }
+    .sidebar-section-label:first-child { margin-top: 0; }
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 16px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-left: 3px solid transparent;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .sidebar-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .sidebar-item.active {
+      background: rgba(96,165,250,0.08);
+      border-left-color: var(--blue);
+      color: var(--text);
+    }
+    .sidebar-item.completed {
+      color: var(--sn-green);
+    }
+    .sidebar-item.completed .step-dot { background: var(--sn-green); }
+    .step-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .sidebar-item.active .step-dot { background: var(--blue); }
+    .sidebar-time {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* ── Main Content ───────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 40px 48px;
+    }
+
+    /* ── Step ───────────────────────────────────────────────────── */
+    .step { display: none; }
+    .step.active { display: block; }
+
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+      margin-bottom: 32px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .step-icon-wrap {
+      width: 64px; height: 64px;
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+      flex-shrink: 0;
+    }
+    .step-header-text {}
+    .step-number {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .step-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+    .step-subtitle { font-size: 15px; color: #94a3b8; }
+    .step-time {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    /* ── Content Blocks ─────────────────────────────────────────── */
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .content-grid.full { grid-template-columns: 1fr; }
+    .block {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .block-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .block-label-icon { font-size: 14px; }
+    .block h3 { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 10px; }
+
+    /* Block colour variants */
+    .block-context { border-top: 2px solid var(--blue); }
+    .block-context .block-label { color: var(--blue); }
+    .block-actions { border-top: 2px solid var(--sn-green); }
+    .block-actions .block-label { color: var(--sn-green); }
+    .block-taltrack { border-top: 2px solid var(--purple); }
+    .block-taltrack .block-label { color: var(--purple); }
+    .block-watchfor { border-top: 2px solid var(--orange); }
+    .block-watchfor .block-label { color: var(--orange); }
+    .block-transition { border-top: 2px solid var(--teal); }
+    .block-transition .block-label { color: var(--teal); }
+    .block-caution { border-top: 2px solid var(--red); }
+    .block-caution .block-label { color: var(--red); }
+    .block-note { border-top: 2px solid var(--yellow); }
+    .block-note .block-label { color: var(--yellow); }
+
+    /* Steps list */
+    .steps-list { list-style: none; }
+    .steps-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .steps-list li:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .step-num {
+      width: 24px; height: 24px;
+      background: var(--bg-card-alt);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .steps-list li.highlight .step-num {
+      background: rgba(98,216,78,0.15);
+      border-color: rgba(98,216,78,0.3);
+      color: var(--sn-green);
+    }
+    .steps-list li strong { color: var(--text); }
+
+    /* Talk track quote */
+    .quote {
+      background: rgba(167,139,250,0.07);
+      border-left: 3px solid var(--purple);
+      border-radius: 0 8px 8px 0;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #94a3b8;
+      font-style: italic;
+      margin-bottom: 10px;
+    }
+    .quote:last-child { margin-bottom: 0; }
+    .quote-attr {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--purple);
+      font-style: normal;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    /* Person callout */
+    .callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: var(--bg-card-alt);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .callout-badge {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+    }
+    .cb-kev { background: rgba(96,165,250,0.12); color: var(--blue); }
+    .cb-and { background: rgba(167,139,250,0.12); color: var(--purple); }
+    .cb-vis { background: rgba(45,212,191,0.12); color: var(--teal); }
+    .cb-sea { background: rgba(251,146,60,0.12); color: var(--orange); }
+    .cb-liz { background: rgba(98,216,78,0.12); color: var(--sn-green); }
+
+    /* Capability tags */
+    .cap-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .cap-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .cap-skill { background: rgba(96,165,250,0.1); color: var(--blue); border: 1px solid rgba(96,165,250,0.2); }
+    .cap-agent { background: rgba(167,139,250,0.1); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+    .cap-agentic { background: rgba(250,204,21,0.1); color: var(--yellow); border: 1px solid rgba(250,204,21,0.2); }
+    .cap-governance { background: rgba(45,212,191,0.1); color: var(--teal); border: 1px solid rgba(45,212,191,0.2); }
+
+    /* ── Navigation Footer ──────────────────────────────────────── */
+    .nav-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .nav-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+    .nav-btn:disabled:hover { border-color: var(--border); color: var(--text); }
+    .nav-btn.primary {
+      background: var(--sn-green);
+      color: #0b1120;
+      border-color: var(--sn-green);
+    }
+    .nav-btn.primary:hover { background: #7bef5e; border-color: #7bef5e; color: #0b1120; }
+    .nav-center { font-size: 13px; color: var(--muted); }
+
+    /* ── Responsive ─────────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .sidebar { display: none; }
+      .main { padding: 24px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .step-header { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <a href="index.html" class="topbar-back">← Back to Overview</a>
+    <div>
+      <div class="topbar-title">Demo Walkthrough</div>
+      <div class="topbar-subtitle">Janus Henderson · Now Assist for ITSM</div>
+    </div>
+  </div>
+  <div style="display:flex; align-items:center; gap: 8px;">
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 8%;"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">Step 1 of 12</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-section-label">Opening</div>
+    <div class="sidebar-item active" data-step="0"><div class="step-dot"></div>Framing & Context<span class="sidebar-time">5 min</span></div>
+
+    <div class="sidebar-section-label">Act 1 — Deflect</div>
+    <div class="sidebar-item" data-step="1"><div class="step-dot"></div>AI Search in Teams<span class="sidebar-time">12 min</span></div>
+
+    <div class="sidebar-section-label">Act 2 — Agent Productivity</div>
+    <div class="sidebar-item" data-step="2"><div class="step-dot"></div>Incident Summarization<span class="sidebar-time">5 min</span></div>
+    <div class="sidebar-item" data-step="3"><div class="step-dot"></div>Now Assist Panel<span class="sidebar-time">4 min</span></div>
+    <div class="sidebar-item" data-step="4"><div class="step-dot"></div>Categorization Agent<span class="sidebar-time">4 min</span></div>
+    <div class="sidebar-item" data-step="5"><div class="step-dot"></div>Resolution Notes<span class="sidebar-time">2 min</span></div>
+
+    <div class="sidebar-section-label">Act 3 — Knowledge</div>
+    <div class="sidebar-item" data-step="6"><div class="step-dot"></div>Knowledge Gap Analysis<span class="sidebar-time">4 min</span></div>
+    <div class="sidebar-item" data-step="7"><div class="step-dot"></div>KB Article Generation<span class="sidebar-time">4 min</span></div>
+
+    <div class="sidebar-section-label">Act 4 — Agentic</div>
+    <div class="sidebar-item" data-step="8"><div class="step-dot"></div>Nexthink Simulation<span class="sidebar-time">3 min</span></div>
+    <div class="sidebar-item" data-step="9"><div class="step-dot"></div>Change Request Agent<span class="sidebar-time">5 min</span></div>
+    <div class="sidebar-item" data-step="10"><div class="step-dot"></div>AI Control Tower<span class="sidebar-time">4 min</span></div>
+
+    <div class="sidebar-section-label">Close</div>
+    <div class="sidebar-item" data-step="11"><div class="step-dot"></div>Voice AI + Wrap<span class="sidebar-time">5 min</span></div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+
+    <!-- ══════════════════════════════════════ STEP 0: OPENING -->
+    <div class="step active" id="step-0">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(96,165,250,0.1);">🎯</div>
+        <div class="step-header-text">
+          <div class="step-number">Opening · 5 Minutes</div>
+          <div class="step-title">Framing &amp; Context</div>
+          <div class="step-subtitle">Set the stage before touching the demo environment. Don't open with a product overview — open with Kevin's story.</div>
+          <div class="step-time">⏱ 5 min · No screen sharing yet</div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Context</div>
+          <div class="callout"><span class="callout-badge cb-kev">Kevin</span>Decision maker. His frame: "more with less." Everything should ladder back to this.</div>
+          <div class="callout"><span class="callout-badge cb-liz">Liz</span>Platform owner at Janus, your internal champion. Attended the AI Summit. Don't over-explain the platform — she knows it.</div>
+          <p style="font-size:13px; color: #94a3b8; margin-top: 8px;">They are running <strong style="color:var(--text)">Service Operations Workspace</strong> — calibrate your demo navigation accordingly.</p>
+        </div>
+        <div class="block block-watchfor">
+          <div class="block-label"><span class="block-label-icon">⚡</span>Acquisition Signal — Use It</div>
+          <p style="font-size:13px; color: #94a3b8;">Janus Henderson was acquired December 2025 by Trian + General Catalyst for $7.4B, closing mid-2026. General Catalyst's stated goal: <em>"enhance operations and customer value proposition with AI."</em></p>
+          <p style="font-size:13px; color: #94a3b8; margin-top: 8px;">One line in the opening is all you need. It frames the entire demo as validation of a direction their new ownership has already chosen.</p>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Opening Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "Kevin, you said something in our last call that stuck with me — 'I'm going to be asked to do more with less.' That's the frame for everything we look at today. You're a growing firm, your new ownership has explicitly bet on AI to transform your operations, and your service desk is absorbing tickets that, frankly, shouldn't exist. Today I want to show you how Now Assist addresses each layer of that — from preventing tickets before they're created, to helping agents work faster when tickets do come in, to eventually getting ahead of problems before a user ever knows something's wrong."
+          </div>
+          <p style="font-size: 12px; color: var(--muted); margin-top: 8px;">Then briefly name the three outcomes (employees self-solve faster / agents more productive / developers build faster) and transition into the demo.</p>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" disabled>← Previous</button>
+        <div class="nav-center">Step 1 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(1)">Act 1: AI Search in Teams →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 1: AI SEARCH IN TEAMS -->
+    <div class="step" id="step-1">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(98,216,78,0.1);">🚫</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 1 · 12 Minutes</div>
+          <div class="step-title">Deflect Before the Ticket Exists</div>
+          <div class="step-subtitle">AI Search in Microsoft Teams — stop failure demand at the source. This is your opening demo moment.</div>
+          <div class="step-time">⏱ 12 min · Begin screen share</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">AI Search</span>
+            <span class="cap-tag cap-skill">Virtual Agent</span>
+            <span class="cap-tag cap-skill">Teams Integration</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Why Lead Here</div>
+          <div class="callout"><span class="callout-badge cb-kev">Kevin</span>"Failure demand" — tickets for password resets, C drive, Outlook sync that should never become incidents. He wants to eliminate these.</div>
+          <div class="callout"><span class="callout-badge cb-and">Andreia</span>Users submitting tickets for catalog items they could self-serve. Top call drivers over last 3 months were general questions and queries.</div>
+          <p style="font-size:13px; color:#94a3b8; margin-top:8px;">They confirmed <strong style="color:var(--text)">Microsoft Teams</strong> is their primary channel. Show the Teams integration — not the ServiceNow portal.</p>
+        </div>
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Navigate to the <strong>AI Search / Virtual Agent in Teams</strong> experience</div></li>
+            <li><div class="step-num">2</div><div>Type a natural language prompt simulating a "failure demand" ticket — e.g., <strong>"my C drive is almost full"</strong> or <strong>"Outlook isn't syncing"</strong></div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Show the <strong>conversational response</strong> pulling from the KB — no ticket created</div></li>
+            <li><div class="step-num">4</div><div>Then type a request-type query — e.g., <strong>"how do I request access to an application"</strong></div></li>
+            <li class="highlight"><div class="step-num">5</div><div>Show the relevant <strong>catalog item surfaced</strong> in the response — user self-serves directly</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">For Kevin →</span>
+            "This is your failure demand story. Password resets, C drive warnings, Outlook sync — these are tickets your service desk shouldn't have to touch. The employee gets a contextual answer right where they already work, in Teams, and the ticket never gets created."
+          </div>
+          <div class="quote">
+            <span class="quote-attr">For Andreia →</span>
+            "You mentioned your top request categories over the last three months were general questions users could have answered themselves if they'd found the right catalog item. This is exactly how Now Assist closes that gap — and since it lives inside Teams, your users don't have to change their behaviour."
+          </div>
+        </div>
+        <div class="block block-watchfor">
+          <div class="block-label"><span class="block-label-icon">👀</span>Watch For</div>
+          <p style="font-size:13px; color:#94a3b8; margin-bottom: 10px;">Kevin will likely engage here — he specifically called out C drive, OST size, and Outlook sync as top call drivers. Let him react.</p>
+          <p style="font-size:13px; color:#94a3b8;">Andreia may ask about routing — acknowledge it and say you'll show auto-assignment in the next act.</p>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-transition">
+          <div class="block-label"><span class="block-label-icon">→</span>Transition Line</div>
+          <div class="quote" style="border-left-color: var(--teal); background: rgba(45,212,191,0.05);">
+            "But not everything can be deflected — tickets will still come in. So let's talk about what happens when they do, and how your agents spend less time getting up to speed and more time actually resolving."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(0)">← Opening</button>
+        <div class="nav-center">Step 2 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(2)">Act 2: Incident Summarization →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 2: INCIDENT SUMMARIZATION -->
+    <div class="step" id="step-2">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(96,165,250,0.1);">⚡</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 2a · 5 Minutes</div>
+          <div class="step-title">Incident Summarization</div>
+          <div class="step-subtitle">In Service Operations Workspace — agent opens a ticket and gets instant context. Core productivity win.</div>
+          <div class="step-time">⏱ 5 min · Service Operations Workspace</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">Incident Summarization</span>
+            <span class="cap-tag cap-skill">Service Operations Workspace</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Context</div>
+          <div class="callout"><span class="callout-badge cb-and">Andreia</span>Same issue: 10 minutes with one agent, an hour with another. Inconsistency is the symptom; knowledge/context gaps are the cause.</div>
+          <p style="font-size:13px; color:#94a3b8; margin-top:8px;">They are on <strong style="color:var(--text)">Service Operations Workspace</strong> — the summarization will appear in the Details tab. They'll recognise this UI immediately.</p>
+        </div>
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Open <strong>Service Operations Workspace</strong> — navigate to Incidents list</div></li>
+            <li><div class="step-num">2</div><div>Open an incident with a <strong>long, complex activity thread</strong> — ideally 10+ notes</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Navigate to the <strong>Details tab</strong>, click <strong>Summarize</strong></div></li>
+            <li><div class="step-num">4</div><div>Show the summary — point out: current state, key actions taken, outstanding items</div></li>
+            <li><div class="step-num">5</div><div>Optionally show <strong>Add to Work Notes</strong> — drops summary into the activity journal</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "Andreia, you described the scenario where the same issue takes 10 minutes with one agent and an hour with another. A big part of that gap is context — the second agent spends half their time reading a thread to get up to speed. Now Assist eliminates that. The moment a ticket lands on their queue, they hit Summarize, and they know exactly where things stand. Same information, every agent, every time — that's where the consistency comes from."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(1)">← AI Search in Teams</button>
+        <div class="nav-center">Step 3 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(3)">Now Assist Panel →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 3: NOW ASSIST PANEL -->
+    <div class="step" id="step-3">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(96,165,250,0.1);">💬</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 2b · 4 Minutes</div>
+          <div class="step-title">Now Assist Panel — Contextual Copilot</div>
+          <div class="step-subtitle">The in-workspace chat copilot that knows exactly what the agent is looking at.</div>
+          <div class="step-time">⏱ 4 min · Service Operations Workspace</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">Now Assist Panel</span>
+            <span class="cap-tag cap-skill">Contextual AI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>With the incident still open, open the <strong>Now Assist panel</strong> from the header toolbar</div></li>
+            <li><div class="step-num">2</div><div>Ask a plain-language question about the current incident — e.g., <strong>"Has this user raised a similar issue before?"</strong> or <strong>"What's the recommended next step for this error type?"</strong></div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Show the contextually aware response — emphasise that it <strong>knows which record you're on</strong>, no copy-pasting required</div></li>
+            <li><div class="step-num">4</div><div>Ask one more question — keep this brief, one strong example is more impactful than three mediocre ones</div></li>
+          </ol>
+        </div>
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "This is the agent's copilot inside the workspace. It has full context of what the agent is looking at — the incident, the user, the history. The agent doesn't have to go hunting. They just ask, and Now Assist works within the record they're already in."
+          </div>
+          <p style="font-size: 12px; color: var(--muted); margin-top: 10px;">Keep this demo tight. One great question and a strong response lands better than overloading the room with features.</p>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(2)">← Incident Summarization</button>
+        <div class="nav-center">Step 4 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(4)">Categorization Agent →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 4: CATEGORIZATION AGENT -->
+    <div class="step" id="step-4">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(45,212,191,0.1);">🏷️</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 2c · 4 Minutes</div>
+          <div class="step-title">Incident Categorization Agent</div>
+          <div class="step-subtitle">Validates that category, subcategory, and service offering fields reflect what actually happened — before the incident closes. Vishal's specific ask.</div>
+          <div class="step-time">⏱ 4 min · Service Operations Workspace</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-agent">Categorization Agent</span>
+            <span class="cap-tag cap-agent">OOB AI Agent</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Context — Call Back to Vishal</div>
+          <div class="callout"><span class="callout-badge cb-vis">Vishal</span>"If there's a way we can utilise AI to ensure correct categories and subcategories are selected before the incident is resolved — for better reporting." This is his exact ask. Name him when you demo this.</div>
+          <p style="font-size:13px; color:#94a3b8; margin-top:8px;">The scenario he described: user says "this application is down," it's triaged, but the real cause was a Citrix server — the category should reflect the root cause, not the intake description.</p>
+        </div>
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>On the open incident, trigger the <strong>Incident Categorization Agent</strong></div></li>
+            <li><div class="step-num">2</div><div>Show the agent <strong>reviewing the incident details</strong> and recommending category/subcategory corrections</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Show the agent's <strong>proposed update</strong> — highlight that it's a recommendation for a human to approve, not an automatic override</div></li>
+            <li><div class="step-num">4</div><div>Accept the recommendation — fields update</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This — Name Vishal Directly →</span>
+            "Vishal, this is the one you asked about specifically. You mentioned that incidents often get closed with the wrong category or service offering — whatever was entered at intake, not what actually caused the issue. This agent runs before closure and validates those fields based on what actually happened in the ticket. It's a recommendation — a human still approves it — but it means your reporting data reflects reality, not guesswork at intake."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(3)">← Now Assist Panel</button>
+        <div class="nav-center">Step 5 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(5)">Resolution Notes →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 5: RESOLUTION NOTES -->
+    <div class="step" id="step-5">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(98,216,78,0.1);">📝</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 2d · 2 Minutes</div>
+          <div class="step-title">Resolution Note Generation</div>
+          <div class="step-subtitle">Auto-generate a high-quality resolution note on close. Every agent, same standard, zero extra effort.</div>
+          <div class="step-time">⏱ 2 min · Keep it brief</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">Resolution Note Generation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Set the incident state to <strong>Resolved</strong></div></li>
+            <li><div class="step-num">2</div><div>Trigger <strong>Generate Resolution Notes</strong> (manual trigger, OOB)</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Show the generated note — point out: clear root cause, steps taken, outcome</div></li>
+            <li><div class="step-num">4</div><div>Note that this can be <strong>automated to trigger on state change</strong> if preferred</div></li>
+          </ol>
+        </div>
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "Every incident now closes with a consistent, quality resolution note — regardless of who worked it. This feeds directly into the next thing I want to show you, which is what happens to all this captured knowledge."
+          </div>
+          <p style="font-size: 12px; color: var(--muted); margin-top: 10px;">Don't linger here. This is a bridge to Act 3. Two minutes max, then move.</p>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-transition">
+          <div class="block-label"><span class="block-label-icon">→</span>Transition Line</div>
+          <div class="quote" style="border-left-color: var(--teal); background: rgba(45,212,191,0.05);">
+            "Every one of those resolved incidents just generated knowledge. Let me show you what happens to it."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(4)">← Categorization Agent</button>
+        <div class="nav-center">Step 6 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(6)">Act 3: Knowledge Gap Analysis →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 6: KNOWLEDGE GAP ANALYSIS -->
+    <div class="step" id="step-6">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(250,204,21,0.1);">📚</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 3a · 4 Minutes</div>
+          <div class="step-title">Knowledge Gap Analysis</div>
+          <div class="step-subtitle">Looks back at resolved incidents, identifies where a KB article could have been applied but didn't exist, and creates a task to fill the gap. This was Andreia's lightbulb moment in the discovery call.</div>
+          <div class="step-time">⏱ 4 min · Knowledge Center</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">Knowledge Gap Analysis</span>
+            <span class="cap-tag cap-skill">Knowledge Center</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Context — Andreia's Lightbulb</div>
+          <div class="callout"><span class="callout-badge cb-and">Andreia</span>When you introduced Knowledge Gap Analysis in the discovery call, Andreia immediately got it and said "that sounds good." She connected it directly to the consistency problem and repetitive tickets. Refer back to that moment.</div>
+          <p style="font-size:13px; color:#94a3b8; margin-top:8px;">The goal: every resolved incident becomes an opportunity to prevent the next identical ticket from ever being created.</p>
+        </div>
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Navigate to the <strong>Knowledge Center</strong></div></li>
+            <li><div class="step-num">2</div><div>Show the <strong>Knowledge Gap Analysis</strong> view — historical incidents analysed</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Point to a gap identified: <em>"Incident resolved, no KB article existed that could have deflected this"</em></div></li>
+            <li><div class="step-num">4</div><div>Show the <strong>task created</strong> to produce a KB article for that gap</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "The reason the same ticket takes 10 minutes one day and an hour the next is usually a knowledge problem, not a people problem. Knowledge Gap Analysis closes the loop automatically. It looks back at every resolved incident and asks: could a KB article have prevented or accelerated this? If not, it creates a task to build one. Over time, your KB gets smarter with every incident you close — without any manual curation effort."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(5)">← Resolution Notes</button>
+        <div class="nav-center">Step 7 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(7)">KB Article Generation →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 7: KB ARTICLE GENERATION -->
+    <div class="step" id="step-7">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(250,204,21,0.1);">✍️</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 3b · 4 Minutes</div>
+          <div class="step-title">AI-Generated KB Article</div>
+          <div class="step-subtitle">Now Assist drafts the knowledge article from the incident. Agent reviews, approves, publishes. Minimal human effort to close the knowledge loop.</div>
+          <div class="step-time">⏱ 4 min · Knowledge Center</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">KB Article Generation</span>
+            <span class="cap-tag cap-skill">Knowledge Authoring</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>From the gap analysis task (or from a resolved incident), trigger <strong>Generate KB Article</strong></div></li>
+            <li><div class="step-num">2</div><div>Show the AI-drafted article — title, problem statement, resolution steps, related items</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Edit one line to show it's <strong>fully editable</strong> — the human is in control</div></li>
+            <li><div class="step-num">4</div><div>Hit <strong>Publish</strong> — article now available in AI Search for future self-service</div></li>
+          </ol>
+        </div>
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "Now the article is live in AI Search. The next time an employee in Teams asks about this exact issue, they get the answer instantly — no ticket, no queue, no SLA clock. The entire loop: incident resolved → gap identified → article created → future ticket deflected. Automatically."
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-transition">
+          <div class="block-label"><span class="block-label-icon">→</span>Transition Line</div>
+          <div class="quote" style="border-left-color: var(--teal); background: rgba(45,212,191,0.05);">
+            "Now — what if we didn't wait for the incident to come in at all?"
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(6)">← Knowledge Gap Analysis</button>
+        <div class="nav-center">Step 8 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(8)">Act 4: Nexthink Simulation →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 8: NEXTHINK SIMULATION -->
+    <div class="step" id="step-8">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(251,146,60,0.1);">🔗</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 4a · 3 Minutes</div>
+          <div class="step-title">Nexthink Simulation — Proactive Trigger</div>
+          <div class="step-subtitle">Nexthink is not in the demo environment. Set the scene verbally, then show ServiceNow's response. The goal is to land Kevin's vision: "fix it before the user calls."</div>
+          <div class="step-time">⏱ 3 min · Narrative setup, then demo environment</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-agentic">Event-Driven Automation</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-caution">
+          <div class="block-label"><span class="block-label-icon">⚠️</span>Important — Be Transparent</div>
+          <p style="font-size:13px; color:#94a3b8;">You don't have Nexthink in your demo instance. Do not try to fake or workaround this. Be direct about it — it builds trust. The Nexthink-specific integration is the trigger mechanism; what ServiceNow does after the trigger is the story.</p>
+          <div class="callout" style="margin-top:10px;"><span class="callout-badge cb-sea">Sean</span>They are already in testing with Nexthink Flow for automated endpoint remediation. This isn't hypothetical for them — it's in progress. Acknowledge that directly.</div>
+        </div>
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Narration Script</div>
+          <div class="quote">
+            <span class="quote-attr">Say This Before the Demo →</span>
+            "Kevin, Sean — you mentioned you're already integrating Nexthink Flow for automated remediations. We don't have Nexthink plumbed into this environment today, so I'm going to narrate the trigger and then show you what Now Assist does from that point forward. Imagine Nexthink detects that 15 endpoints are approaching C drive capacity threshold. That alert fires into ServiceNow as an event. Here's what happens next..."
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Show an <strong>inbound event or alert</strong> arriving in ServiceNow (use whatever monitoring alert you have available — the trigger mechanism doesn't need to be Nexthink, the pattern is the story)</div></li>
+            <li><div class="step-num">2</div><div>Show the <strong>incident being auto-created</strong> from the event — assigned, categorised, prioritised</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Show the <strong>agentic workflow kicking off</strong> — agent investigating, pulling history, identifying the pattern across the 15 affected endpoints</div></li>
+            <li><div class="step-num">4</div><div>Narrate the remediation: <em>"Nexthink Flow would then execute the script on the endpoint — free up C drive space. ServiceNow is the orchestration layer."</em></div></li>
+            <li class="highlight"><div class="step-num">5</div><div>Close with: <em>"The user never knew anything was wrong."</em></div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(7)">← KB Article Generation</button>
+        <div class="nav-center">Step 9 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(9)">Change Request Agent →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 9: CHANGE REQUEST AGENT -->
+    <div class="step" id="step-9">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(167,139,250,0.1);">🤖</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 4b · 5 Minutes</div>
+          <div class="step-title">Change Request Plan Agent</div>
+          <div class="step-subtitle">OOB agentic workflow for change management. Your multi-agent showcase — the orchestration story made visual. Joe flagged this as a strong one in the discovery call.</div>
+          <div class="step-time">⏱ 5 min · Change Management</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-agentic">Agentic Workflow</span>
+            <span class="cap-tag cap-agent">Change Request Plan Agent</span>
+            <span class="cap-tag cap-agentic">OOB Agent</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Navigate to a <strong>Change Request</strong> and trigger the <strong>Change Request Plan Agent</strong></div></li>
+            <li><div class="step-num">2</div><div>Show the <strong>agent orchestration view</strong> — multiple specialised agents activating in sequence</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Walk through what each agent does: risk assessment, impact analysis, KB lookup, schedule optimisation</div></li>
+            <li><div class="step-num">4</div><div>Show the <strong>output</strong> — a complete change plan generated without a human managing each step</div></li>
+          </ol>
+        </div>
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "This is the orchestra analogy made real. The AI Agent Orchestrator is the conductor — it reads the goal, decides which agents to activate and in what order. Each specialised agent does one job. No human managing the steps. The outcome lands in front of the change manager ready for review. That's the shift from assisting humans to working on their behalf."
+          </div>
+          <div class="quote" style="margin-top: 8px;">
+            <span class="quote-attr">For Kevin →</span>
+            "This is what 'more with less' looks like at the agentic tier. The same output your team produces manually — done in seconds, at scale, while your team focuses on things that actually need human judgement."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(8)">← Nexthink Simulation</button>
+        <div class="nav-center">Step 10 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(10)">AI Control Tower →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 10: AI CONTROL TOWER -->
+    <div class="step" id="step-10">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(45,212,191,0.1);">🗼</div>
+        <div class="step-header-text">
+          <div class="step-number">Act 4c · 4 Minutes</div>
+          <div class="step-title">AI Control Tower</div>
+          <div class="step-subtitle">Full visibility and governance of every AI action across the platform. Non-negotiable for a regulated financial services firm, and especially relevant given the acquisition.</div>
+          <div class="step-time">⏱ 4 min · AI Control Tower workspace</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-governance">AI Control Tower</span>
+            <span class="cap-tag cap-governance">Governance</span>
+            <span class="cap-tag cap-governance">Auditability</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Why This Matters to Janus</div>
+          <p style="font-size:13px; color:#94a3b8; margin-bottom:10px;">Janus Henderson is a regulated asset manager. Their new owners (General Catalyst) are bringing AI transformation under intense scrutiny. The question from compliance and leadership won't just be "what can AI do" — it'll be "what is AI doing, who approved it, can we audit it, and can we shut it down if needed."</p>
+          <div class="callout"><span class="callout-badge cb-kev">Kevin</span>He specifically called out the governance story in the discovery call: <em>"In a regulated environment like finance, visibility and control is really a non-negotiable."</em></div>
+        </div>
+        <div class="block block-actions">
+          <div class="block-label"><span class="block-label-icon">🖱️</span>Demo Steps</div>
+          <ol class="steps-list">
+            <li class="highlight"><div class="step-num">1</div><div>Navigate to <strong>AI Control Tower</strong></div></li>
+            <li><div class="step-num">2</div><div>Show the <strong>agent activity dashboard</strong> — every agent, every action, every outcome</div></li>
+            <li class="highlight"><div class="step-num">3</div><div>Show the <strong>enable/disable controls</strong> — granular governance at the skill and agent level</div></li>
+            <li><div class="step-num">4</div><div>Show an <strong>audit trail</strong> for a specific agent action — who triggered it, what it did, what the outcome was</div></li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "In a regulated environment, the question you're going to get from compliance and from your new leadership isn't just 'what can the AI do' — it's 'what is it doing right now, who approved it, and can I audit it.' AI Control Tower answers all of that. Every agent, every action, every outcome — visible, governable, and auditable. If you ever need to pause a particular AI capability for any reason, you do it here, without touching anything else on the platform."
+          </div>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(9)">← Change Request Agent</button>
+        <div class="nav-center">Step 11 of 12</div>
+        <button class="nav-btn primary" onclick="goToStep(11)">Close + Voice AI →</button>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ STEP 11: CLOSE -->
+    <div class="step" id="step-11">
+      <div class="step-header">
+        <div class="step-icon-wrap" style="background: rgba(98,216,78,0.1);">🎙️</div>
+        <div class="step-header-text">
+          <div class="step-number">Close · 5 Minutes</div>
+          <div class="step-title">Voice AI &amp; Closing</div>
+          <div class="step-subtitle">Address the 50% voice contact stat Kevin raised, then close with the acquisition frame. Bring it back to Kevin's words.</div>
+          <div class="step-time">⏱ 5 min · Stop screen share</div>
+          <div class="cap-tags" style="margin-top:10px;">
+            <span class="cap-tag cap-skill">Now Assist Voice</span>
+            <span class="cap-tag cap-governance">Value Frame</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-note">
+          <div class="block-label"><span class="block-label-icon">⚠️</span>Voice AI — Not in Your Instance</div>
+          <p style="font-size:13px; color:#94a3b8; margin-bottom:10px;">You can show Voice AI, but not in your demo instance. Options:</p>
+          <ul style="font-size:13px; color:#94a3b8; margin-left:16px;">
+            <li style="margin-bottom:6px;">Play a <strong>recorded demo video</strong> of Now Assist Voice if available</li>
+            <li style="margin-bottom:6px;">Show a <strong>slide or screenshot</strong> of the voice experience</li>
+            <li>Speak to it conversationally — one paragraph is fine</li>
+          </ul>
+          <div class="callout" style="margin-top:10px;"><span class="callout-badge cb-kev">Kevin</span>Specifically asked about an AI voice bot in the discovery call. Sean confirmed ~50% of contacts still come in via phone. Don't skip this — it's a named ask.</div>
+        </div>
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Voice AI Talk Track</div>
+          <div class="quote">
+            <span class="quote-attr">Say This →</span>
+            "Kevin, Sean — you mentioned about half your contacts still come in by voice. Now Assist Voice extends everything we've shown today to callers. Same natural language, same KB and catalog integration, same deflection logic — but for the users who just prefer to pick up the phone. We can go deeper on this separately if it's of interest."
+          </div>
+        </div>
+      </div>
+
+      <div class="content-grid full">
+        <div class="block block-taltrack">
+          <div class="block-label"><span class="block-label-icon">🎙️</span>Closing Talk Track — Tie It All Together</div>
+          <div class="quote">
+            <span class="quote-attr">Closing Line →</span>
+            "Kevin, you said you're going to be asked to do more with less. Your new ownership has explicitly bet on AI to transform Janus Henderson's operations. What we've shown today isn't a roadmap — it's available now, on the platform Liz and the team have already built on. You don't need a new tool. You need to activate what's already there. The question is just where you want to start."
+          </div>
+          <p style="font-size:12px; color:var(--muted); margin-top:10px;">Then stop talking. Open the floor. The worst thing you can do after a clean close is fill the silence.</p>
+        </div>
+      </div>
+
+      <div class="content-grid">
+        <div class="block block-watchfor">
+          <div class="block-label"><span class="block-label-icon">👀</span>Likely Questions</div>
+          <ul style="font-size:13px; color:#94a3b8; margin-left:16px;">
+            <li style="margin-bottom:8px;"><strong style="color:var(--text)">Priority classification?</strong> — Don't demo it. Acknowledge the CMDB dependency honestly and offer a follow-up session.</li>
+            <li style="margin-bottom:8px;"><strong style="color:var(--text)">Custom problem management agent?</strong> — Show the agent builder briefly, position as "here's how you'd build that" — not a current demo item.</li>
+            <li><strong style="color:var(--text)">Nexthink native connector?</strong> — Confirm ServiceNow has integration capabilities with Nexthink and offer to follow up with specifics.</li>
+          </ul>
+        </div>
+        <div class="block block-context">
+          <div class="block-label"><span class="block-label-icon">💡</span>Don't Forget</div>
+          <ul style="font-size:13px; color:#94a3b8; margin-left:16px;">
+            <li style="margin-bottom:8px;">Acknowledge Liz in the close — she's the one who'll drive adoption internally</li>
+            <li style="margin-bottom:8px;">Offer ServiceNow University links for Sean (he specifically asked for these in the discovery call)</li>
+            <li>Follow up with the skills/agents PDF Gavin referenced in the pre-demo call</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="nav-footer">
+        <button class="nav-btn" onclick="goToStep(10)">← AI Control Tower</button>
+        <div class="nav-center">Step 12 of 12 — End of Walkthrough</div>
+        <a href="index.html" class="nav-btn primary">← Back to Overview</a>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ SCRIPT -->
+<script>
+  const TOTAL_STEPS = 12;
+  let currentStep = 0;
+
+  const stepTitles = [
+    "Framing & Context",
+    "AI Search in Teams",
+    "Incident Summarization",
+    "Now Assist Panel",
+    "Categorization Agent",
+    "Resolution Notes",
+    "Knowledge Gap Analysis",
+    "KB Article Generation",
+    "Nexthink Simulation",
+    "Change Request Agent",
+    "AI Control Tower",
+    "Voice AI + Close"
+  ];
+
+  function goToStep(n) {
+    // Deactivate current
+    document.getElementById('step-' + currentStep).classList.remove('active');
+    document.querySelectorAll('.sidebar-item')[currentStep].classList.remove('active');
+    document.querySelectorAll('.sidebar-item')[currentStep].classList.add('completed');
+
+    // Activate new
+    currentStep = n;
+    document.getElementById('step-' + currentStep).classList.add('active');
+
+    const sidebarItems = document.querySelectorAll('.sidebar-item');
+    sidebarItems.forEach((item, i) => {
+      item.classList.remove('active');
+      if (i < currentStep) item.classList.add('completed');
+    });
+    sidebarItems[currentStep].classList.add('active');
+    sidebarItems[currentStep].classList.remove('completed');
+
+    // Update progress
+    const pct = Math.round(((currentStep + 1) / TOTAL_STEPS) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = 'Step ' + (currentStep + 1) + ' of ' + TOTAL_STEPS;
+
+    // Scroll main to top
+    document.getElementById('main').scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Sidebar click handlers
+  document.querySelectorAll('.sidebar-item').forEach((item, i) => {
+    item.addEventListener('click', () => goToStep(i));
+  });
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' && currentStep < TOTAL_STEPS - 1) goToStep(currentStep + 1);
+    if (e.key === 'ArrowLeft' && currentStep > 0) goToStep(currentStep - 1);
+  });
+</script>
+
+</body>
+</html>
